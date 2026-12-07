@@ -70,6 +70,8 @@ Folder layout expected:
 ```
 Sheets saved as native Google Sheets also work (they are converted on the fly).
 
+> **Quick start:** `VERCEL-SETUP.md` lists every Vercel variable with its exact value and the redeploy step.
+
 ### 3. Access (there is no login)
 This version has **no sign-in screen**: anyone who has the dashboard link can open it, see the reports, download exports, upload sheets and change reclassifications.
 Because the data is payroll, share the link only with the people who should see it. To lock it down without changing any code, use Vercel's own
@@ -128,6 +130,14 @@ Reclassification tab → **Manual reclassification** → find an employee → ch
 It is stored per month and re-applied each time you open that month. It affects only the Reclassification report.
 
 ---
+
+## Zero values
+Zero values are not shown in any report (dashboard, Excel, Word or PDF): a row whose amounts are all zero (for example LWF or Panelty in Tally Entry) is left out,
+an individual zero inside a row is shown blank, and a table with nothing to show displays "No data for this period". The summary cards and the reconciliation
+checks still use the full totals. The rule lives in `lib/zeros.js`.
+
+## Page layout
+The four reports come first, followed by the Summary cards, the charts, and finally the data-validation panel (a "Data checks" link in the green status bar jumps to it).
 
 ## Validation (nothing fails silently)
 

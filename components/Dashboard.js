@@ -41,6 +41,7 @@ export default function Dashboard() {
   const [newFound, setNewFound] = useState(null);
   const [checkedAt, setCheckedAt] = useState(null);
   const reqId = useRef(0);
+  const valRef = useRef(null);
   const sigRef = useRef(null);
   const viewRef = useRef(null);
   const lastCheck = useRef(0);
@@ -190,6 +191,10 @@ export default function Dashboard() {
   const k = data?.kpis;
   const multi = (k?.nMonths || 1) > 1;
   const active = data?.reports.find((r) => r.id === tab);
+  const chk = data?.validation.checks || [];
+  const totalChecks = chk.length;
+  const passedChecks = chk.filter((c) => c.status === 'pass').length;
+  const warnCount = data?.validation.warnings.length || 0;
   const sourceText = meta?.source === 'drive' ? 'Google Drive' : meta?.source === 'upload' ? 'Uploaded' : 'Google Drive and uploads';
 
   return (
@@ -244,27 +249,15 @@ export default function Dashboard() {
                 Source: <span className="font-semibold text-slate-800" title={meta.fileName}>{meta.mode === 'month' ? meta.fileName : `${meta.nMonths} salary sheet(s)`}</span> ({sourceText})
                 {' '}| auto-checks for new sheets every 3 min{checkedAt ? `, last check ${checkedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : ''}
               </span>
+              <button type="button" className="font-semibold text-slate-700 underline decoration-dotted" onClick={() => { setValOpen(true); valRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                Data checks: {passedChecks}/{totalChecks} passed{warnCount ? `, ${warnCount} warning(s)` : ''}
+              </button>
             </div>
-
-            <ValidationPanel validation={data.validation} open={valOpen} setOpen={setValOpen} />
 
             {meta.mode === 'compare' ? (
               <CompareView data={data} ctx={ctx} />
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  <Kpi label={multi ? 'Avg monthly headcount' : 'Total employees'} value={fmtInt(k.employees)} sub={multi ? `${fmtInt(k.uniqueEmployees)} unique employees` : `${fmtInt(k.fieldSalesEmployees)} in Field Sales`} />
-                  <Kpi label="Total earnings CTC" value={compactInr(k.totalCtc)} sub={fullInr(k.totalCtc)} title={fullInr(k.totalCtc)} />
-                  <Kpi label="Net amount payable" value={compactInr(k.totalNet)} sub={`Gross ${compactInr(k.totalGross)}`} title={fullInr(k.totalNet)} />
-                  <Kpi label="Loan deductions" value={compactInr(k.totalLoan)} sub={`${fmtInt(k.loanEmployees)} employees`} title={fullInr(k.totalLoan)} />
-                  <Kpi label="Departments" value={fmtInt(k.departments)} sub="Department column" />
-                  <Kpi label="Segments" value={fmtInt(k.segments)} sub={multi ? `${k.nMonths} months combined` : ''} />
-                  <Kpi label={multi ? 'Avg monthly CTC / employee' : 'Avg CTC / employee'} value={compactInr(k.avgCtc)} title={fullInr(k.avgCtc)} />
-                  <Kpi label="Gross total" value={compactInr(k.totalGross)} title={fullInr(k.totalGross)} />
-                </div>
-
-                <Charts insights={data.insights} />
-
                 <div>
                   <div role="tablist" className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
                     {TABS.map(([id, label]) => (
@@ -282,8 +275,31 @@ export default function Dashboard() {
                   )}
                   {active && <ReportView key={`${active.id}-${meta.loadedAt}`} report={active} ctx={ctx} />}
                 </div>
+
+                <section className="space-y-3">
+                  <h2 className="text-lg font-bold text-slate-900">Summary</h2>
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  <Kpi label={multi ? 'Avg monthly headcount' : 'Total employees'} value={fmtInt(k.employees)} sub={multi ? `${fmtInt(k.uniqueEmployees)} unique employees` : `${fmtInt(k.fieldSalesEmployees)} in Field Sales`} />
+                  <Kpi label="Total earnings CTC" value={compactInr(k.totalCtc)} sub={fullInr(k.totalCtc)} title={fullInr(k.totalCtc)} />
+                  <Kpi label="Net amount payable" value={compactInr(k.totalNet)} sub={`Gross ${compactInr(k.totalGross)}`} title={fullInr(k.totalNet)} />
+                  <Kpi label="Loan deductions" value={compactInr(k.totalLoan)} sub={`${fmtInt(k.loanEmployees)} employees`} title={fullInr(k.totalLoan)} />
+                  <Kpi label="Departments" value={fmtInt(k.departments)} sub="Department column" />
+                  <Kpi label="Segments" value={fmtInt(k.segments)} sub={multi ? `${k.nMonths} months combined` : ''} />
+                  <Kpi label={multi ? 'Avg monthly CTC / employee' : 'Avg CTC / employee'} value={compactInr(k.avgCtc)} title={fullInr(k.avgCtc)} />
+                  <Kpi label="Gross total" value={compactInr(k.totalGross)} title={fullInr(k.totalGross)} />
+                </div>
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="text-lg font-bold text-slate-900">Charts and insights</h2>
+                  <Charts insights={data.insights} />
+                </section>
               </>
             )}
+
+            <div ref={valRef}>
+              <ValidationPanel validation={data.validation} open={valOpen} setOpen={setValOpen} />
+            </div>
           </>
         )}
       </main>

@@ -13,7 +13,7 @@ const row = (c, n, s, d, f, a, o) => [c, n, s, d, f, a, o.basic, o.arr ?? 0, o.l
 const sheet = (rows) => [["Salary Sheet for the month of Oct'26"], [], HEAD, ...rows, ['Total']];
 
 const rows = [
-  row('0001', 'A', 'Petpooja', 'Sales', 'OB', 'Sales', { basic: 100, other: 10, arr: 5, lwp: 5, gross: 120, pf: 10, ctc: 130, ded: 15, loan: 5 }),
+  row('0001', 'A', 'Petpooja', 'Sales', 'OB', 'Sales', { basic: 100, other: 10, arr: 5, lwp: 5, bonus: 3, gross: 123, pf: 10, ctc: 133, ded: 15, loan: 5 }),
   row('0002', 'B', 'Petpooja', 'Sales', '-', 'Business Development', { basic: 200, gross: 200, ctc: 200, ded: 0 }),
   row('0003', 'C', 'Attendo', 'sales management & analytics', 'NPU', 'Operations', { basic: 50, gross: 50, ctc: 50, ded: 0 }),
   row('0004', 'D', 'Attendo', 'Sales Management & Analytics', 'OB', 'Support', { basic: 60, gross: 60, ctc: 60, ded: 0 }),
@@ -130,4 +130,22 @@ test('manual override moves an employee in Reclassification only', () => {
   assert.ok(rc.some((r) => r.cells.department === 'Corporate Development'));
   const mis = out.reports.find((r) => r.id === 'misEntry').blocks[2].rows;
   assert.ok(!mis.some((r) => r.cells.department === 'Corporate Development'));
+});
+
+test('zero values are not shown: all-zero rows removed, zero cells blank, no empty tables', () => {
+  const ds = buildDataset(sheet(rows), { expected: { year: 2026, month: 10 } }).dataset;
+  const out = buildReports(ds, { year: 2026, month: 10 });
+  const blocks = out.reports.flatMap((r) => r.blocks.flatMap((b) => (b.type === 'panels' ? b.panels : [b])));
+  for (const b of blocks) {
+    const num = b.columns.filter((c) => c.type !== 'text').map((c) => c.key);
+    for (const r of b.rows) for (const k of num) assert.notEqual(r.cells[k], 0, `${b.label || b.title}: a zero value is still shown`);
+  }
+  const tally = out.reports.find((r) => r.id === 'tallyEntry').blocks[0].rows.map((r) => r.cells.particular);
+  assert.ok(tally.includes('PF') && tally.includes('Basic'.toUpperCase()));
+  assert.ok(!tally.includes('Arrears') && !tally.includes('LWP Reimbu'));
+  // a table with nothing but zeros keeps one explanatory line
+  const empty = buildDataset(sheet(rows.map((r) => { const c = [...r]; c[15] = 0; return c; })), { expected: { year: 2026, month: 10 } }).dataset;
+  const loans = buildReports(empty, { year: 2026, month: 10 }).reports.find((r) => r.id === 'tallyEntry').blocks.at(-1).rows;
+  assert.equal(loans.length, 1);
+  assert.equal(loans[0].cells.empCode, 'No data for this period');
 });

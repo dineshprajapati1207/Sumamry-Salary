@@ -26,6 +26,8 @@ export default function CompareView({ data, ctx }) {
       <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
         Comparing <b>{c.curLabel}</b> with <b>{c.prevLabel}</b>. CTC and salary amounts are period totals; headcount is the average per month.
       </div>
+      {data.reports.map((r) => <ReportView key={r.id} report={r} ctx={ctx} />)}
+      <h2 className="text-lg font-bold text-slate-900">Summary</h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {c.kpis.map((k) => <DeltaKpi key={k.label} k={k} prevLabel={c.prevShort} curLabel={c.curShort} />)}
       </div>
@@ -66,7 +68,6 @@ export default function CompareView({ data, ctx }) {
           </div>
         </div>
       </div>
-      {data.reports.map((r) => <ReportView key={r.id} report={r} ctx={ctx} />)}
     </div>
   );
 }
